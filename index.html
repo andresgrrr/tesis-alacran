@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesis: Antiveneno Anti Alacrán</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: formal, académico, sobrio
+   IDEA: la tesis impresa abierta sobre un escritorio oscuro
+   PICTURE: el libro mismo, a dos páginas, con volteo real
+   COLOUR and TYPE: azul oscuro vivo de fondo, rojo como acento, grises; Inter
+   LAYOUT: barra fina arriba, libro centrado llenando la pantalla, controles abajo */
+:root{color-scheme:dark;--bg:#071a3a;--bg2:#0d2a5c;--ink:#eef2f8;--mut:#9fb0c8;--red:#d0202e;--line:#ffffff22}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,var(--bg2),var(--bg) 70%);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 span{color:var(--mut);font-weight:400}
+select,button,input{font:inherit;color:var(--ink);background:#ffffff14;border:1px solid var(--line);border-radius:8px;min-height:40px}
+select{padding:0 10px;max-width:46vw}
+select option{color:#111;background:#fff}
+button{min-width:44px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{background:#ffffff26}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;position:relative}
+#wrap{width:100%;display:flex;justify-content:center}
+#book{margin:0 auto;filter:drop-shadow(0 18px 30px #0008)}
+.page{background:#fff;overflow:hidden}
+.page img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.back{background:linear-gradient(160deg,#0d2a5c,#05132b);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:9%}
+.back b{font-size:clamp(12px,1.6vw,20px);line-height:1.25}
+.back small{color:var(--mut);margin-top:8px;font-size:clamp(10px,1vw,13px)}
+.back i{display:block;width:40px;height:4px;background:var(--red);margin-bottom:14px}
+footer{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px 14px}
+#num{width:64px;text-align:center}
+#tot{color:var(--mut)}
+.hint{position:absolute;bottom:4px;left:0;right:0;text-align:center;color:var(--mut);font-size:13px;pointer-events:none;transition:opacity .6s}
+@media(max-width:600px){header h1 span{display:none}select{max-width:52vw}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Dosis seriada de antiveneno anti alacrán <span>· Tesis de doctorado · H. Andrés González Ruiz</span></h1>
+  <select id="toc" aria-label="Ir a sección"></select>
+  <button id="fs" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+</header>
+<main>
+  <div id="wrap"><div id="book"></div></div>
+  <div class="hint" id="hint">Arrastra la esquina o toca el borde de la página para voltearla</div>
+</main>
+<footer>
+  <button id="prev" aria-label="Página anterior">◀</button>
+  <input id="num" type="text" inputmode="numeric" aria-label="Número de página">
+  <span id="tot"></span>
+  <button id="next" aria-label="Página siguiente">▶</button>
+</footer>
+<script src="page-flip.browser.js"></script>
+<script>
+{
+const N = 213; // páginas de la tesis
+const TOC = [
+  ['Portada',0],['Colaboradores',2],['Agradecimientos',3],['Dedicatoria',6],['Tabla de contenido',7],
+  ['Índice de figuras',12],['Índice de tablas',14],['Índice de abreviaturas',16],['Resumen',19],['Abstract',21],
+  ['1. Introducción',23],['2. Antecedentes',26],['3. Justificación',61],['4. Planteamiento del problema',65],
+  ['5. Pregunta de investigación',67],['6. Objetivos',67],['7. Hipótesis',69],['8. Material y métodos',70],
+  ['9. Consideraciones éticas',102],['10. Bioseguridad',105],['11. Financiamiento',107],['12. Cronograma',109],
+  ['13. Prueba piloto',110],['14. Resultados',112],['15. Discusión',135],['16. Limitaciones',154],
+  ['17. Perspectivas',157],['18. Conclusión',158],['19. Referencias',159],['20. Anexos',173]
+];
+const book = document.getElementById('book');
+const pad = n => String(n).padStart(3,'0');
+let html = '';
+for (let i = 1; i <= N; i++) {
+  const hard = i === 1 ? ' data-density="hard"' : '';
+  html += `<div class="page"${hard}><img data-src="${pad(i)}.jpg" alt="Página ${i}"></div>`;
+}
+html += `<div class="page back" data-density="hard"><i></i><b>Evaluación de la eficacia del antiveneno antialacrán a dosis-respuesta</b><small>Doctorado en Farmacología · CUCS, Universidad de Guadalajara · 2026</small></div>`;
+book.innerHTML = html;
+const imgs = [...book.querySelectorAll('img')];
+
+// Tamaño del libro: que quepa en alto y ancho
+const RATIO = 792/612;
+function dims(){
+  const H = window.innerHeight - 150, W = window.innerWidth - 28;
+  const two = W > 700 && W > H*0.9;
+  let pw = Math.min(two ? W/2 : W, H/RATIO);
+  return {pw: Math.max(200, Math.floor(pw)), ph: Math.floor(Math.max(200, Math.floor(pw))*RATIO), two};
+}
+const d = dims();
+book.style.width = (d.two ? d.pw*2 : d.pw) + 'px';
+
+const pf = new St.PageFlip(book, {
+  width: d.pw, height: d.ph, size: 'stretch',
+  minWidth: 160, maxWidth: d.pw, minHeight: 210, maxHeight: d.ph,
+  showCover: true, usePortrait: true, mobileScrollSupport: false,
+  maxShadowOpacity: 0.45, flippingTime: 700, drawShadow: true
+});
+pf.loadFromHTML(book.querySelectorAll('.page'));
+
+function load(c){
+  for (let i = c - 3; i <= c + 6; i++) {
+    const im = imgs[i];
+    if (im && !im.src) im.src = im.dataset.src;
+  }
+}
+const num = document.getElementById('num'), tot = document.getElementById('tot');
+tot.textContent = 'de ' + (N + 1);
+function update(){
+  const c = pf.getCurrentPageIndex();
+  load(c);
+  num.value = c + 1;
+  try { localStorage.setItem('tesis-pag', c); } catch(e) {}
+  let s = 0; TOC.forEach(([,p],k) => { if (p <= c + 1) s = k; });
+  toc.value = s;
+}
+const toc = document.getElementById('toc');
+toc.innerHTML = TOC.map(([t],k) => `<option value="${k}">${t}</option>`).join('');
+toc.addEventListener('change', () => pf.flip(TOC[toc.value][1]));
+pf.on('flip', update);
+pf.on('changeOrientation', update);
+
+document.getElementById('prev').onclick = () => pf.flipPrev();
+document.getElementById('next').onclick = () => pf.flipNext();
+num.addEventListener('change', () => {
+  const v = Math.min(N + 1, Math.max(1, parseInt(num.value) || 1));
+  pf.turnToPage(v - 1); update();
+});
+document.addEventListener('keydown', e => {
+  if (e.target === num) return;
+  if (e.key === 'ArrowRight') pf.flipNext();
+  if (e.key === 'ArrowLeft') pf.flipPrev();
+});
+document.getElementById('fs').onclick = async () => {
+  try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch(e) {}
+};
+let start = 0;
+try { start = parseInt(localStorage.getItem('tesis-pag')) || 0; } catch(e) {}
+load(0);
+if (start > 0) pf.turnToPage(start);
+update();
+setTimeout(() => document.getElementById('hint').style.opacity = 0, 5000);
+// precarga suave del resto
+let k = 0;
+const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
+(function bg(){ idle(() => { for (let j = 0; j < 3 && k < N; j++, k++) if (!imgs[k].src) imgs[k].src = imgs[k].dataset.src; if (k < N) setTimeout(bg, 400); }); })();
+}
+</script>
+</body>
+</html>
